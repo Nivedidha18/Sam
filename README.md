@@ -2,6 +2,56 @@
 
 A web-based battery simulation SaaS built for the **UK Battery Industrialisation Centre (UKBIC)**. Provides physics-based simulations for battery slurry manufacturing processes, with a subscription-gated access model.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    A([User visits app]) --> B{Has account?}
+
+    B -- No --> C[Register with email/password]
+    C --> D[Verify email]
+    D --> E[Login]
+
+    B -- Yes --> F{Auth method}
+    F -- Credentials --> E
+    F -- Google OAuth --> G[NextAuth Google flow]
+    G --> H
+
+    E --> H[Dashboard]
+
+    H --> I{Subscription active?}
+
+    I -- No --> J[Subscription page]
+    J --> K[Stripe Checkout]
+    K --> L[Payment processed]
+    L --> M[Stripe webhook → activate]
+    M --> N[Subscription active]
+    N --> O
+
+    I -- Yes --> O[Simulations page]
+
+    O --> P{Choose simulation}
+
+    P --> Q[De-Gas Model]
+    Q --> Q1["Input: density, bubble radius,\npressure, viscosity, vessel size"]
+    Q1 --> Q2[Rayleigh-Plesset RK4 solver]
+    Q2 --> Q3["Output: degas time, final radius,\nbubble trajectory chart"]
+
+    P --> R[Boiling Point Calculator]
+    R --> R1["Input: solvent, vacuum pressure"]
+    R1 --> R2[Clausius-Clapeyron equation]
+    R2 --> R3["Output: boiling point °C/K,\nreference pressure table"]
+
+    H --> S[Settings / Account]
+    H --> T[Reports]
+
+    subgraph Admin
+        U[Admin dashboard]
+        U --> V[User management]
+        U --> W[Usage stats & reports]
+    end
+```
+
 ## Simulations
 
 ### De-Gas Model
