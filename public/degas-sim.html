@@ -1,0 +1,3619 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>UKBIC — De-Gas Simulation Platform</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #06080c;
+        --bg2: #0c1018;
+        --surface: #111620;
+        --surface2: #171e2c;
+        --border: rgba(255, 255, 255, 0.06);
+        --border2: rgba(255, 255, 255, 0.11);
+        --teal: #00c9a7;
+        --teal2: #00e5c0;
+        --teal-dim: rgba(0, 201, 167, 0.1);
+        --teal-glow: rgba(0, 201, 167, 0.22);
+        --amber: #f5a623;
+        --amber-dim: rgba(245, 166, 35, 0.1);
+        --blue: #4a9eff;
+        --blue-dim: rgba(74, 158, 255, 0.1);
+        --red: #ff5c5c;
+        --text: #e4e8f0;
+        --text2: #7a8aa0;
+        --text3: #3f4f60;
+        --sans: 'DM Sans', sans-serif;
+        --mono: 'DM Mono', monospace;
+        --serif: 'Fraunces', serif;
+        --nav-h: 60px;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--sans);
+        background: var(--bg);
+        color: var(--text);
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ─── PAGE SYSTEM ─── */
+      .page {
+        display: none;
+        min-height: 100vh;
+      }
+      .page.active {
+        display: block;
+      }
+
+      /* ─── VIEW TRANSITIONS ─── */
+      .view {
+        display: none;
+        padding-top: var(--nav-h);
+        min-height: 100vh;
+        opacity: 0;
+      }
+      .view.active {
+        display: block;
+        animation: viewIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .view.exit {
+        animation: viewOut 0.25s ease forwards;
+      }
+      @keyframes viewIn {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes viewOut {
+        to {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+      }
+
+      /* ─── SCROLL REVEAL ─── */
+      [data-reveal] {
+        opacity: 0;
+        transform: translateY(28px);
+        transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      [data-reveal].visible {
+        opacity: 1;
+        transform: none;
+      }
+      [data-reveal][data-delay='1'] {
+        transition-delay: 0.08s;
+      }
+      [data-reveal][data-delay='2'] {
+        transition-delay: 0.16s;
+      }
+      [data-reveal][data-delay='3'] {
+        transition-delay: 0.24s;
+      }
+      [data-reveal][data-delay='4'] {
+        transition-delay: 0.32s;
+      }
+
+      /* ─── LOGIN ─── */
+      #login-page {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .login-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .login-glow {
+        position: absolute;
+        width: 700px;
+        height: 700px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(0, 201, 167, 0.07) 0%,
+          transparent 70%
+        );
+        top: -250px;
+        right: -200px;
+        pointer-events: none;
+      }
+      .login-glow2 {
+        position: absolute;
+        width: 500px;
+        height: 500px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(74, 158, 255, 0.05) 0%,
+          transparent 70%
+        );
+        bottom: -150px;
+        left: -120px;
+        pointer-events: none;
+      }
+      .login-wrap {
+        position: relative;
+        display: flex;
+        background: rgba(11, 16, 24, 0.94);
+        border: 1px solid var(--border2);
+        border-radius: 20px;
+        box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(32px);
+        overflow: hidden;
+        animation: wrapIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+        width: 760px;
+      }
+      @keyframes wrapIn {
+        from {
+          opacity: 0;
+          transform: translateY(32px) scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .login-left {
+        width: 300px;
+        flex-shrink: 0;
+        background: linear-gradient(
+          160deg,
+          rgba(0, 201, 167, 0.13) 0%,
+          rgba(0, 0, 0, 0) 60%
+        );
+        border-right: 1px solid var(--border);
+        padding: 48px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .login-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 40px;
+      }
+      .login-brand-logo {
+        width: 38px;
+        height: 38px;
+        background: var(--teal);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        font-weight: 700;
+        color: #000;
+        font-family: var(--mono);
+      }
+      .login-brand-name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .login-brand-name span {
+        color: var(--teal);
+      }
+      .login-brand-sub {
+        font-size: 11px;
+        color: var(--text3);
+        margin-top: 2px;
+        font-family: var(--mono);
+        letter-spacing: 0.5px;
+      }
+      .login-left-body h2 {
+        font-family: var(--serif);
+        font-size: 28px;
+        font-weight: 300;
+        line-height: 1.2;
+        letter-spacing: -0.5px;
+        margin-bottom: 16px;
+      }
+      .login-left-body h2 em {
+        color: var(--teal);
+        font-style: italic;
+      }
+      .login-left-body p {
+        font-size: 13px;
+        color: var(--text2);
+        line-height: 1.75;
+      }
+      .login-left-footer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+      }
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--teal);
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+      .login-right {
+        padding: 48px 40px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .login-right h3 {
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+        margin-bottom: 6px;
+      }
+      .login-right > p {
+        font-size: 13px;
+        color: var(--text2);
+        margin-bottom: 36px;
+        line-height: 1.5;
+      }
+      .login-error {
+        background: rgba(255, 92, 92, 0.08);
+        border: 1px solid rgba(255, 92, 92, 0.25);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 12px;
+        color: #fca5a5;
+        margin-bottom: 16px;
+        display: none;
+      }
+      .login-error.show {
+        display: block;
+        animation: shake 0.3s ease;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-5px);
+        }
+        75% {
+          transform: translateX(5px);
+        }
+      }
+      .login-field {
+        margin-bottom: 18px;
+      }
+      .login-field label {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text3);
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 7px;
+        font-family: var(--mono);
+      }
+      .login-input {
+        width: 100%;
+        padding: 11px 14px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border2);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        outline: none;
+        transition: all 0.18s;
+      }
+      .login-input:focus {
+        border-color: var(--teal);
+        background: rgba(0, 201, 167, 0.04);
+        box-shadow: 0 0 0 3px rgba(0, 201, 167, 0.08);
+      }
+      .login-input::placeholder {
+        color: var(--text3);
+      }
+      .login-btn {
+        width: 100%;
+        padding: 13px;
+        margin-top: 8px;
+        background: var(--teal);
+        border: none;
+        border-radius: 8px;
+        color: #000;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s;
+        letter-spacing: 0.2px;
+      }
+      .login-btn:hover {
+        background: var(--teal2);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 24px var(--teal-glow);
+      }
+      .login-btn:active {
+        transform: none;
+      }
+      .login-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .login-note {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--text3);
+        line-height: 1.6;
+        font-family: var(--mono);
+      }
+
+      /* ─── NAVBAR ─── */
+      .navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 200;
+        height: var(--nav-h);
+        background: rgba(6, 8, 12, 0.75);
+        backdrop-filter: blur(24px);
+        border-bottom: 1px solid transparent;
+        display: flex;
+        align-items: center;
+        padding: 0 32px;
+        gap: 6px;
+        transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+      }
+      .navbar.scrolled {
+        background: rgba(6, 8, 12, 0.95);
+        border-color: var(--border);
+        box-shadow: 0 1px 32px rgba(0, 0, 0, 0.5);
+      }
+      .nav-logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-right: 32px;
+        text-decoration: none;
+        color: var(--text);
+        transition: opacity 0.15s;
+      }
+      .nav-logo:hover {
+        opacity: 0.8;
+      }
+      .nav-logo-mark {
+        width: 28px;
+        height: 28px;
+        background: var(--teal);
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: #000;
+        font-family: var(--mono);
+      }
+      .nav-logo span {
+        color: var(--teal);
+      }
+      .nav-tabs {
+        display: flex;
+        gap: 2px;
+        flex: 1;
+        position: relative;
+      }
+      .nav-tab {
+        padding: 6px 16px;
+        border-radius: 7px;
+        border: none;
+        background: transparent;
+        color: var(--text2);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 400;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+      }
+      .nav-tab:hover {
+        color: var(--text);
+      }
+      .nav-tab.active {
+        color: var(--teal);
+      }
+      /* Sliding indicator */
+      .nav-indicator {
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        background: var(--teal);
+        border-radius: 2px 2px 0 0;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+          width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 0 8px var(--teal-glow);
+      }
+      .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-left: auto;
+      }
+      .nav-user {
+        font-size: 12px;
+        color: var(--text3);
+        font-family: var(--mono);
+      }
+      .nav-logout {
+        padding: 5px 14px;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        color: var(--text2);
+        font-family: var(--sans);
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .nav-logout:hover {
+        border-color: var(--border2);
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      /* ─── HOME HERO ─── */
+      #view-home {
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .home-hero {
+        position: relative;
+        min-height: 92vh;
+        display: flex;
+        align-items: center;
+        padding: 100px 0 80px;
+        overflow: hidden;
+      }
+      .hero-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .hero-content {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 48px;
+        position: relative;
+        z-index: 2;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--teal-dim);
+        border: 1px solid rgba(0, 201, 167, 0.2);
+        border-radius: 100px;
+        padding: 5px 16px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--teal);
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        font-family: var(--mono);
+        margin-bottom: 32px;
+        animation: fadeUp 0.6s ease both;
+      }
+      .eyebrow-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--teal);
+        animation: pulse 2s ease-in-out infinite;
+      }
+      .hero-title {
+        font-family: var(--serif);
+        font-size: clamp(44px, 6vw, 80px);
+        font-weight: 300;
+        line-height: 1.04;
+        letter-spacing: -2px;
+        margin-bottom: 28px;
+        animation: fadeUp 0.6s 0.08s ease both;
+      }
+      .hero-title em {
+        color: var(--teal);
+        font-style: italic;
+      }
+      .hero-title strong {
+        font-weight: 600;
+      }
+      .hero-sub {
+        font-size: 17px;
+        color: var(--text2);
+        max-width: 580px;
+        line-height: 1.8;
+        margin-bottom: 44px;
+        animation: fadeUp 0.6s 0.16s ease both;
+      }
+      .hero-btns {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        animation: fadeUp 0.6s 0.24s ease both;
+      }
+      .btn-primary {
+        padding: 13px 28px;
+        background: var(--teal);
+        border: none;
+        border-radius: 9px;
+        color: #000;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn-primary:hover {
+        background: var(--teal2);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 32px var(--teal-glow);
+      }
+      .btn-secondary {
+        padding: 13px 28px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border2);
+        border-radius: 9px;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.09);
+        border-color: rgba(255, 255, 255, 0.2);
+        transform: translateY(-2px);
+      }
+      .hero-scroll {
+        position: absolute;
+        bottom: 36px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-size: 10px;
+        color: var(--text3);
+        font-family: var(--mono);
+        letter-spacing: 1px;
+        animation: fadeUp 0.6s 0.5s ease both;
+        cursor: pointer;
+        transition: color 0.2s;
+        z-index: 2;
+      }
+      .hero-scroll:hover {
+        color: var(--teal);
+      }
+      .scroll-line {
+        width: 1px;
+        height: 40px;
+        background: linear-gradient(to bottom, var(--text3), transparent);
+        animation: scrollPulse 2s ease-in-out infinite;
+      }
+      @keyframes scrollPulse {
+        0%,
+        100% {
+          opacity: 0.4;
+          transform: scaleY(1);
+        }
+        50% {
+          opacity: 1;
+          transform: scaleY(1.2);
+        }
+      }
+
+      /* ─── STATS ─── */
+      .stats-band {
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        padding: 0;
+      }
+      .stats-inner {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 48px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .stat-cell {
+        padding: 36px 24px;
+        border-right: 1px solid var(--border);
+        position: relative;
+        overflow: hidden;
+      }
+      .stat-cell:last-child {
+        border-right: none;
+      }
+      .stat-cell::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--teal), transparent);
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .stat-cell:hover::after {
+        opacity: 1;
+      }
+      .stat-val {
+        font-family: var(--serif);
+        font-size: 38px;
+        font-weight: 600;
+        letter-spacing: -1.5px;
+        color: var(--text);
+        line-height: 1;
+        margin-bottom: 8px;
+      }
+      .stat-label {
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+        letter-spacing: 0.5px;
+      }
+      .stat-sub {
+        font-size: 12px;
+        color: var(--text2);
+        margin-top: 4px;
+        line-height: 1.4;
+      }
+
+      /* ─── SECTION ─── */
+      .section {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 80px 48px;
+      }
+      .section-head {
+        margin-bottom: 52px;
+      }
+      .section-label {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text3);
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        font-family: var(--mono);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+      .section-label::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+      .section-title {
+        font-family: var(--serif);
+        font-size: clamp(28px, 3.5vw, 44px);
+        font-weight: 300;
+        letter-spacing: -0.8px;
+        line-height: 1.1;
+      }
+      .section-title em {
+        color: var(--teal);
+        font-style: italic;
+      }
+      .section-body {
+        font-size: 15px;
+        color: var(--text2);
+        line-height: 1.8;
+        max-width: 640px;
+        margin-top: 16px;
+      }
+
+      /* ─── ABOUT GRID ─── */
+      .about-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px;
+        background: var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .about-card {
+        background: var(--surface);
+        padding: 36px;
+        position: relative;
+        overflow: hidden;
+        transition: background 0.2s;
+      }
+      .about-card:hover {
+        background: var(--surface2);
+      }
+      .about-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          135deg,
+          rgba(0, 201, 167, 0.04) 0%,
+          transparent 60%
+        );
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .about-card:hover::before {
+        opacity: 1;
+      }
+      .about-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-bottom: 20px;
+      }
+      .about-card-label {
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+      .about-card h3 {
+        font-size: 18px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+        margin-bottom: 12px;
+        color: var(--text);
+      }
+      .about-card p {
+        font-size: 13px;
+        color: var(--text2);
+        line-height: 1.75;
+      }
+
+      /* ─── TIMELINE / PROCESS ─── */
+      .process-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        position: relative;
+      }
+      .process-steps::before {
+        content: '';
+        position: absolute;
+        left: 23px;
+        top: 24px;
+        bottom: 24px;
+        width: 1px;
+        background: linear-gradient(
+          to bottom,
+          var(--teal),
+          var(--blue),
+          transparent
+        );
+      }
+      .process-step {
+        display: flex;
+        gap: 28px;
+        padding: 32px 0;
+        border-bottom: 1px solid var(--border);
+        position: relative;
+      }
+      .process-step:last-child {
+        border-bottom: none;
+      }
+      .step-num {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        background: var(--bg2);
+        border: 1px solid var(--border2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--teal);
+        position: relative;
+        z-index: 1;
+      }
+      .step-body {
+        flex: 1;
+      }
+      .step-body h4 {
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: -0.2px;
+        margin-bottom: 8px;
+        color: var(--text);
+      }
+      .step-body p {
+        font-size: 13px;
+        color: var(--text2);
+        line-height: 1.7;
+      }
+
+      /* ─── PUB GRID ─── */
+      .pub-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+      .pub-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px;
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: all 0.25s;
+        position: relative;
+        overflow: hidden;
+      }
+      .pub-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--teal), var(--blue));
+        opacity: 0;
+        transition: opacity 0.25s;
+      }
+      .pub-card:hover {
+        border-color: var(--border2);
+        background: var(--surface2);
+        transform: translateY(-3px);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+      }
+      .pub-card:hover::before {
+        opacity: 1;
+      }
+      .pub-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        font-weight: 500;
+        font-family: var(--mono);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        padding: 3px 10px;
+        border-radius: 5px;
+        width: fit-content;
+      }
+      .tag-paper {
+        background: var(--teal-dim);
+        color: var(--teal);
+        border: 1px solid rgba(0, 201, 167, 0.2);
+      }
+      .tag-brochure {
+        background: var(--amber-dim);
+        color: var(--amber);
+        border: 1px solid rgba(245, 166, 35, 0.2);
+      }
+      .tag-cfd {
+        background: var(--blue-dim);
+        color: var(--blue);
+        border: 1px solid rgba(74, 158, 255, 0.2);
+      }
+      .pub-title {
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.45;
+        color: var(--text);
+      }
+      .pub-meta {
+        font-size: 12px;
+        color: var(--text3);
+        font-family: var(--mono);
+      }
+      .pub-excerpt {
+        font-size: 12px;
+        color: var(--text3);
+        line-height: 1.65;
+        margin-top: 4px;
+      }
+      .pub-arrow {
+        margin-top: auto;
+        font-size: 12px;
+        color: var(--text3);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 0.2s;
+        padding-top: 8px;
+      }
+      .pub-card:hover .pub-arrow {
+        color: var(--teal);
+      }
+
+      /* ─── FUNDING STRIP ─── */
+      .funding-strip {
+        background: linear-gradient(
+          135deg,
+          rgba(0, 201, 167, 0.07) 0%,
+          rgba(74, 158, 255, 0.04) 100%
+        );
+        border: 1px solid rgba(0, 201, 167, 0.18);
+        border-radius: 16px;
+        padding: 36px 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        flex-wrap: wrap;
+        margin-top: 32px;
+      }
+      .funding-strip h4 {
+        font-size: 16px;
+        font-weight: 500;
+        margin-bottom: 8px;
+        color: var(--text);
+      }
+      .funding-strip p {
+        font-size: 13px;
+        color: var(--text3);
+        line-height: 1.65;
+        max-width: 540px;
+      }
+
+      /* ─── FOOTER ─── */
+      footer {
+        border-top: 1px solid var(--border);
+        margin-top: 0;
+        background: var(--bg2);
+      }
+      .footer-inner {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 44px 48px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 32px;
+        flex-wrap: wrap;
+      }
+      .footer-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .footer-brand-mark {
+        width: 28px;
+        height: 28px;
+        background: var(--teal);
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: #000;
+        font-family: var(--mono);
+      }
+      .footer-brand-name {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .footer-brand-name span {
+        color: var(--teal);
+      }
+      .footer-desc {
+        font-size: 12px;
+        color: var(--text3);
+        line-height: 1.7;
+        max-width: 280px;
+      }
+      .footer-links {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .footer-links a {
+        font-size: 12px;
+        color: var(--text3);
+        text-decoration: none;
+        transition: color 0.15s;
+        font-family: var(--mono);
+      }
+      .footer-links a:hover {
+        color: var(--teal);
+      }
+      .footer-links h5 {
+        font-size: 11px;
+        color: var(--text3);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        font-family: var(--mono);
+        margin-bottom: 8px;
+      }
+      .footer-bottom {
+        border-top: 1px solid var(--border);
+        padding: 18px 48px;
+        max-width: 1080px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .footer-bottom span {
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+      }
+
+      /* ─── SIMULATION VIEW ─── */
+      #view-sim {
+        background: var(--bg);
+      }
+      .sim-hero-band {
+        padding: 72px 48px 56px;
+        max-width: 1080px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 60px;
+        align-items: start;
+      }
+      @media (max-width: 780px) {
+        .sim-hero-band {
+          grid-template-columns: 1fr;
+        }
+      }
+      .sim-hero-text h1 {
+        font-family: var(--serif);
+        font-size: clamp(32px, 4vw, 52px);
+        font-weight: 300;
+        letter-spacing: -1.2px;
+        margin-bottom: 20px;
+        line-height: 1.1;
+      }
+      .sim-hero-text h1 em {
+        color: var(--teal);
+        font-style: italic;
+      }
+      .sim-hero-text p {
+        font-size: 14px;
+        color: var(--text2);
+        line-height: 1.8;
+        margin-bottom: 16px;
+      }
+      .sim-hero-text p strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .sim-ref {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--teal);
+        font-family: var(--mono);
+        text-decoration: none;
+        border-bottom: 1px solid rgba(0, 201, 167, 0.3);
+        transition: border-color 0.15s;
+      }
+      .sim-ref:hover {
+        border-color: var(--teal);
+      }
+
+      /* Why box */
+      .sim-why {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px;
+        position: sticky;
+        top: 80px;
+      }
+      .sim-why h4 {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text3);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        font-family: var(--mono);
+        margin-bottom: 18px;
+      }
+      .why-item {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+        align-items: flex-start;
+      }
+      .why-item:last-child {
+        margin-bottom: 0;
+      }
+      .why-num {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        flex-shrink: 0;
+        background: var(--teal-dim);
+        color: var(--teal);
+        font-size: 10px;
+        font-weight: 600;
+        font-family: var(--mono);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 2px;
+      }
+      .why-text {
+        font-size: 12px;
+        color: var(--text2);
+        line-height: 1.6;
+      }
+      .why-text strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      /* How it works */
+      .how-band {
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        padding: 0;
+      }
+      .how-inner {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 48px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .how-step {
+        padding: 36px 28px;
+        border-right: 1px solid var(--border);
+        position: relative;
+      }
+      .how-step:last-child {
+        border-right: none;
+      }
+      .how-step-num {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--teal);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .how-step-num::before {
+        content: '';
+        display: block;
+        width: 20px;
+        height: 1px;
+        background: var(--teal);
+        opacity: 0.5;
+      }
+      .how-step h5 {
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 8px;
+        color: var(--text);
+      }
+      .how-step p {
+        font-size: 12px;
+        color: var(--text3);
+        line-height: 1.65;
+      }
+
+      /* Controls + Results */
+      .sim-body {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 40px 48px 80px;
+        display: flex;
+        gap: 28px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .sim-controls {
+        width: 290px;
+        flex-shrink: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        position: sticky;
+        top: 80px;
+      }
+      .sim-controls-head {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text3);
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        font-family: var(--mono);
+        margin-bottom: 24px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      .param-group {
+        margin-bottom: 16px;
+      }
+      .param-label {
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .param-row {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .param-input {
+        flex: 1;
+        padding: 9px 11px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border2);
+        border-radius: 7px;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 13px;
+        outline: none;
+        transition: all 0.15s;
+      }
+      .param-input:focus {
+        border-color: var(--teal);
+        box-shadow: 0 0 0 3px rgba(0, 201, 167, 0.08);
+      }
+      .param-unit {
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+        min-width: 40px;
+      }
+      .param-select {
+        width: 100%;
+        padding: 9px 11px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border2);
+        border-radius: 7px;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 13px;
+        outline: none;
+        cursor: pointer;
+      }
+      .param-select option {
+        background: var(--bg2);
+      }
+      .run-btn {
+        width: 100%;
+        padding: 13px;
+        margin-top: 20px;
+        background: var(--teal);
+        border: none;
+        border-radius: 9px;
+        color: #000;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .run-btn:hover {
+        background: var(--teal2);
+        box-shadow: 0 8px 28px var(--teal-glow);
+      }
+      .run-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        background: var(--teal);
+        box-shadow: none;
+      }
+      .spinner {
+        display: none;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(0, 0, 0, 0.2);
+        border-top-color: #000;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      .run-btn.running .spinner {
+        display: block;
+      }
+      .run-btn.running .btn-label {
+        display: none;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .sim-results {
+        flex: 1;
+        min-width: 300px;
+      }
+      .sim-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 340px;
+        color: var(--text3);
+        text-align: center;
+        gap: 12px;
+        border: 1px dashed var(--border);
+        border-radius: 14px;
+      }
+      .sim-empty-icon {
+        font-size: 40px;
+        opacity: 0.25;
+      }
+      .sim-empty p {
+        font-size: 13px;
+        max-width: 220px;
+        line-height: 1.6;
+      }
+      .results-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+        animation: fadeUp 0.4s ease both;
+      }
+      .result-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 18px;
+        transition: border-color 0.2s;
+      }
+      .result-card.hi {
+        border-color: rgba(0, 201, 167, 0.3);
+        background: rgba(0, 201, 167, 0.04);
+      }
+      .result-card:hover {
+        border-color: var(--border2);
+      }
+      .result-label {
+        font-size: 10px;
+        color: var(--text3);
+        font-family: var(--mono);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .result-val {
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.5px;
+        font-family: var(--mono);
+      }
+      .result-unit {
+        font-size: 11px;
+        color: var(--text2);
+        margin-top: 4px;
+      }
+      .chart-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        margin-bottom: 16px;
+        animation: fadeUp 0.4s 0.1s ease both;
+      }
+      .chart-card:hover {
+        border-color: var(--border2);
+      }
+      .chart-title {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text2);
+        font-family: var(--mono);
+        letter-spacing: 0.3px;
+        margin-bottom: 18px;
+      }
+      .chart-wrap {
+        position: relative;
+        height: 220px;
+      }
+
+      /* ─── TOAST ─── */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 999;
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        border-radius: 10px;
+        padding: 12px 20px;
+        font-size: 13px;
+        color: var(--text);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+        animation: toastIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .toast-out {
+        animation: toastOut 0.2s ease both;
+      }
+      @keyframes toastOut {
+        to {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      ::-webkit-scrollbar {
+        width: 3px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.09);
+        border-radius: 3px;
+      }
+
+      /* ─── PAYMENT MODAL ─── */
+      .payment-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(8px);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: fadeIn 0.3s ease;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .payment-modal {
+        background: var(--surface);
+        border: 1px solid var(--border2);
+        border-radius: 20px;
+        padding: 36px;
+        width: 100%;
+        max-width: 480px;
+        animation: slideUp 0.3s ease;
+        box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+      }
+      .payment-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .payment-modal-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .payment-modal-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        color: var(--text2);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        transition: all 0.15s;
+      }
+      .payment-modal-close:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--text);
+      }
+      .payment-plan-info {
+        background: rgba(0, 201, 167, 0.06);
+        border: 1px solid rgba(0, 201, 167, 0.15);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 24px;
+      }
+      .payment-plan-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--teal);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+      }
+      .payment-plan-price {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text);
+        font-family: var(--mono);
+      }
+      .payment-plan-desc {
+        font-size: 12px;
+        color: var(--text3);
+        margin-top: 4px;
+      }
+      .payment-form-group {
+        margin-bottom: 16px;
+      }
+      .payment-form-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text3);
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 7px;
+        font-family: var(--mono);
+      }
+      .payment-form-input {
+        width: 100%;
+        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border2);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        outline: none;
+        transition: all 0.18s;
+      }
+      .payment-form-input:focus {
+        border-color: var(--teal);
+        background: rgba(0, 201, 167, 0.04);
+        box-shadow: 0 0 0 3px rgba(0, 201, 167, 0.08);
+      }
+      .payment-form-input::placeholder {
+        color: var(--text3);
+      }
+      .payment-form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .stripe-element {
+        width: 100%;
+        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border2);
+        border-radius: 8px;
+        transition: all 0.18s;
+      }
+      .stripe-element:focus-within {
+        border-color: var(--teal);
+        background: rgba(0, 201, 167, 0.04);
+        box-shadow: 0 0 0 3px rgba(0, 201, 167, 0.08);
+      }
+      .payment-submit-btn {
+        width: 100%;
+        padding: 14px;
+        margin-top: 8px;
+        background: var(--teal);
+        border: none;
+        border-radius: 8px;
+        color: #000;
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .payment-submit-btn:hover {
+        background: var(--teal2);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 24px var(--teal-glow);
+      }
+      .payment-submit-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .payment-secure-note {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin-top: 16px;
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+      }
+      .payment-error {
+        background: rgba(255, 92, 92, 0.08);
+        border: 1px solid rgba(255, 92, 92, 0.25);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 12px;
+        color: #fca5a5;
+        margin-bottom: 16px;
+        display: none;
+      }
+      .payment-error.show {
+        display: block;
+      }
+      .payment-spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(0, 0, 0, 0.2);
+        border-top-color: #000;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        display: none;
+      }
+      .payment-submit-btn.processing .payment-spinner {
+        display: block;
+      }
+      .payment-submit-btn.processing .btn-text {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ══════════ LOGIN ══════════ -->
+    <div id="login-page" class="page active">
+      <canvas class="login-canvas" id="cell-canvas"></canvas>
+      <div class="login-glow"></div>
+      <div class="login-glow2"></div>
+      <div class="login-wrap">
+        <div class="login-left">
+          <div>
+            <div class="login-brand">
+              <div class="login-brand-logo">UK</div>
+              <div>
+                <div class="login-brand-name"><span>UKBIC</span> Research</div>
+                <div class="login-brand-sub">Coventry · CV8 3AL</div>
+              </div>
+            </div>
+            <div class="login-left-body">
+              <h2>De-Gas<br /><em>Simulation</em><br />Platform</h2>
+              <p style="margin-top: 14px">
+                Physics-based Rayleigh-Plesset bubble dynamics model, developed
+                from UKBIC's published research on air entrainment in electrode
+                slurries.
+              </p>
+            </div>
+          </div>
+          <div class="login-left-footer">
+            <div class="status-dot"></div>
+            Systems operational
+          </div>
+        </div>
+        <div class="login-right">
+          <h3>Sign in</h3>
+          <p>Access is restricted to UKBIC staff and authorised partners.</p>
+          <div class="login-error" id="login-error">
+            Incorrect username or password. Please try again.
+          </div>
+          <form id="login-form" autocomplete="off">
+            <div class="login-field">
+              <label>Username</label>
+              <input
+                type="text"
+                class="login-input"
+                id="login-user"
+                placeholder="your.name@ukbic.co.uk"
+                required
+                autocomplete="off"
+              />
+            </div>
+            <div class="login-field">
+              <label>Password</label>
+              <input
+                type="password"
+                class="login-input"
+                id="login-pass"
+                placeholder="••••••••••"
+                required
+              />
+            </div>
+            <button type="submit" class="login-btn" id="login-submit">
+              Sign in
+            </button>
+          </form>
+          <div class="login-note">
+            UK Battery Industrialisation Centre · Rowley Rd, Baginton, Coventry
+            CV8 3AL<br />
+            Authorised access only. Activity may be monitored.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ APP ══════════ -->
+    <div id="app-page" class="page">
+      <nav class="navbar" id="navbar">
+        <a class="nav-logo" id="nav-logo">
+          <div class="nav-logo-mark">UK</div>
+          <span><span>UK</span>BIC</span>
+        </a>
+        <div class="nav-tabs" id="nav-tabs">
+          <button class="nav-tab" data-view="home">Research Hub</button>
+          <button class="nav-tab active" data-view="sim">
+            De-Gas Simulation
+          </button>
+          <div class="nav-indicator" id="nav-indicator"></div>
+        </div>
+        <div class="nav-right">
+          <span class="nav-user" id="nav-user-label"></span>
+          <button class="nav-logout" id="nav-logout">Sign out</button>
+        </div>
+      </nav>
+
+      <!-- ══ HOME ══ -->
+      <div id="view-home" class="view">
+        <!-- Hero with animated canvas background -->
+        <section class="home-hero">
+          <canvas id="hero-canvas" class="hero-canvas"></canvas>
+          <div class="hero-content">
+            <div class="eyebrow">
+              <div class="eyebrow-dot"></div>
+              UK Battery Industrialisation Centre · Since 2021
+            </div>
+            <h1 class="hero-title">
+              The UK's National<br />
+              <em>Battery Manufacturing</em><br />
+              <strong>Development Facility</strong>
+            </h1>
+            <p class="hero-sub">
+              Bridging the gap between laboratory research and successful mass
+              production. UKBIC provides state-of-the-art equipment, deep
+              technical expertise, and specialist training to help manufacturers
+              validate processes and reduce investment risk.
+            </p>
+            <div class="hero-btns">
+              <a
+                class="btn-primary"
+                href="https://www.ukbic.co.uk"
+                target="_blank"
+                >Visit ukbic.co.uk ↗</a
+              >
+              <button
+                class="btn-secondary"
+                onclick="document.getElementById('about-section').scrollIntoView({behavior:'smooth'})"
+              >
+                About UKBIC ↓
+              </button>
+            </div>
+          </div>
+          <div
+            class="hero-scroll"
+            onclick="document.getElementById('stats-section').scrollIntoView({behavior:'smooth'})"
+          >
+            <div class="scroll-line"></div>
+            <span>SCROLL</span>
+          </div>
+        </section>
+
+        <!-- Stats band -->
+        <div class="stats-band" id="stats-section">
+          <div class="stats-inner">
+            <div class="stat-cell" data-reveal>
+              <div class="stat-val">
+                <span
+                  class="counter"
+                  data-target="130"
+                  data-prefix="£"
+                  data-suffix="M"
+                  >£0M</span
+                >
+              </div>
+              <div class="stat-label">Facility investment</div>
+              <div class="stat-sub">
+                Government-backed, part of the Faraday Battery Challenge
+              </div>
+            </div>
+            <div class="stat-cell" data-reveal data-delay="1">
+              <div class="stat-val">
+                <span class="counter" data-target="18500" data-suffix="m²"
+                  >0m²</span
+                >
+              </div>
+              <div class="stat-label">Manufacturing space</div>
+              <div class="stat-sub">
+                End-to-end electrode and cell assembly lines
+              </div>
+            </div>
+            <div class="stat-cell" data-reveal data-delay="2">
+              <div class="stat-val">
+                <span class="counter" data-target="100" data-suffix="+"
+                  >0+</span
+                >
+              </div>
+              <div class="stat-label">Engineers & staff</div>
+              <div class="stat-sub">
+                Technicians, engineers, and support specialists
+              </div>
+            </div>
+            <div class="stat-cell" data-reveal data-delay="3">
+              <div class="stat-val">
+                <span class="counter" data-target="2021">0</span>
+              </div>
+              <div class="stat-label">Opened by PM Johnson</div>
+              <div class="stat-sub">
+                First facility of its kind in the world
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- About section -->
+        <section class="section" id="about-section">
+          <div class="section-head" data-reveal>
+            <div class="section-label">About UKBIC</div>
+            <h2 class="section-title">
+              Built for <em>scale-up</em>,<br />open to industry
+            </h2>
+            <p class="section-body">
+              UKBIC provides the missing link between battery technology that
+              has proved promising at laboratory scale and successful,
+              high-volume mass production. Any organisation scaling battery
+              technology towards commercialisation can access the facility.
+            </p>
+          </div>
+          <div class="about-grid">
+            <div class="about-card" data-reveal>
+              <div class="about-icon" style="background: var(--teal-dim)"></div>
+              <div class="about-card-label">Mission</div>
+              <h3>Reducing commercial risk</h3>
+              <p>
+                Our open-access facility bridges the gap between research and
+                high-volume manufacturing, helping organisations validate
+                processes before committing to large-scale capital investment.
+              </p>
+            </div>
+            <div class="about-card" data-reveal data-delay="1">
+              <div class="about-icon" style="background: var(--blue-dim)"></div>
+              <div class="about-card-label">Who We Serve</div>
+              <h3>Open to the world</h3>
+              <p>
+                UKBIC welcomes manufacturers, entrepreneurs, researchers, and
+                educators from the UK and worldwide — covering electric
+                vehicles, static energy storage, aerospace, rail, and industrial
+                applications.
+              </p>
+            </div>
+            <div class="about-card" data-reveal data-delay="1">
+              <div
+                class="about-icon"
+                style="background: var(--amber-dim)"
+              ></div>
+              <div class="about-card-label">Capabilities</div>
+              <h3>Full end-to-end lines</h3>
+              <p>
+                From electrode mixing, coating and calendering — through
+                cylindrical and pouch cell assembly — to formation, ageing,
+                testing, and battery module and pack structures. Pilot and
+                industrial-scale.
+              </p>
+            </div>
+            <div class="about-card" data-reveal data-delay="2">
+              <div
+                class="about-icon"
+                style="background: rgba(255, 92, 92, 0.12)"
+              ></div>
+              <div class="about-card-label">Training & Skills</div>
+              <h3>Developing the workforce</h3>
+              <p>
+                Accredited by EAL as a learning centre for battery
+                manufacturing. With seven UK gigafactories projected by 2040,
+                UKBIC is developing the skills the supply chain will need to
+                deliver them.
+              </p>
+            </div>
+          </div>
+
+          <div class="funding-strip" data-reveal>
+            <div>
+              <h4>Part of the Faraday Battery Challenge</h4>
+              <p>
+                Funded by UK Research and Innovation (UKRI) and the Industrial
+                Strategy Challenge Fund. Delivered through a consortium of
+                Coventry City Council, Coventry & Warwickshire LEP, and WMG at
+                the University of Warwick. Created in 2018 following a
+                competition led by the Advanced Propulsion Centre.
+              </p>
+            </div>
+            <a
+              class="btn-primary"
+              href="https://www.ukbic.co.uk"
+              target="_blank"
+              style="flex-shrink: 0; white-space: nowrap"
+              >Learn more ↗</a
+            >
+          </div>
+        </section>
+
+        <!-- Publications -->
+        <section class="section" style="padding-top: 0" id="pubs">
+          <div class="section-head" data-reveal>
+            <div class="section-label">Publications from ukbic.co.uk</div>
+            <h2 class="section-title">Research &amp; <em>knowledge</em></h2>
+            <p class="section-body">
+              Peer-reviewed papers, white papers and CFD case studies published
+              by the UKBIC technology team — covering slurry rheology,
+              de-gassing, coating, calendering, and energy efficiency.
+            </p>
+          </div>
+          <div class="pub-grid">
+            <a
+              class="pub-card"
+              href="https://www.ukbic.co.uk/white-paper-optimising-electrode-quality-controllng-air-in-battery-slurries-for-superior-coating-performance"
+              target="_blank"
+              data-reveal
+            >
+              <div class="pub-tag tag-paper">White Paper</div>
+              <div class="pub-title">
+                Optimising Electrode Quality: Controlling Air in Battery
+                Slurries for Superior Coating Performance
+              </div>
+              <div class="pub-meta">
+                Dr Helen Walker &amp; Andrew Robinson · Feb 2026
+              </div>
+              <p class="pub-excerpt">
+                Air bubbles introduced during mixing cause voids in coated
+                electrodes — this paper covers the physics-based de-gas model,
+                equipment redesign, and best practices developed at UKBIC. The
+                simulation on this platform is based on this work.
+              </p>
+              <div class="pub-arrow">Read on ukbic.co.uk →</div>
+            </a>
+            <a
+              class="pub-card"
+              href="https://www.ukbic.co.uk/prediction-of-electrode-calendering-defects-through-finite-element-modelling"
+              target="_blank"
+              data-reveal
+              data-delay="1"
+            >
+              <div class="pub-tag tag-paper">White Paper</div>
+              <div class="pub-title">
+                Prediction of Electrode Calendering Defects Through Finite
+                Element Modelling
+              </div>
+              <div class="pub-meta">UKBIC Technology Team · Sep 2025</div>
+              <p class="pub-excerpt">
+                FEA-based model predicting defect formation during the
+                calendering process — bridging computational simulation and real
+                manufacturing outcomes.
+              </p>
+              <div class="pub-arrow">Read on ukbic.co.uk →</div>
+            </a>
+            <a
+              class="pub-card"
+              href="https://www.ukbic.co.uk/use-of-multiphysics-models-for-process-improvement-of-slot-die-coating"
+              target="_blank"
+              data-reveal
+              data-delay="1"
+            >
+              <div class="pub-tag tag-cfd">CFD / Multiphysics</div>
+              <div class="pub-title">
+                Slot Die Coating CFD Simulation Case Study
+              </div>
+              <div class="pub-meta">Dr Helen Walker · Feb 2025</div>
+              <p class="pub-excerpt">
+                Use of multiphysics models for process improvement of slot-die
+                coating — reducing coating defects and improving film
+                uniformity.
+              </p>
+              <div class="pub-arrow">Read on ukbic.co.uk →</div>
+            </a>
+            <a
+              class="pub-card"
+              href="https://www.ukbic.co.uk/battery-electrode-slurry-rheology-and-its-impact-on-manufacturing"
+              target="_blank"
+              data-reveal
+              data-delay="2"
+            >
+              <div class="pub-tag tag-paper">White Paper</div>
+              <div class="pub-title">
+                Battery Electrode Slurry Rheology and Its Impact on
+                Manufacturing
+              </div>
+              <div class="pub-meta">UKBIC Technology Team · Nov 2024</div>
+              <p class="pub-excerpt">
+                How viscosity, shear thinning and particle suspension behaviour
+                in battery slurries directly affect coating quality and
+                electrode performance.
+              </p>
+              <div class="pub-arrow">Read on ukbic.co.uk →</div>
+            </a>
+            <a
+              class="pub-card"
+              href="https://www.ukbic.co.uk/white-paper-pathways-to-reduce-energy-consumption-in-lithium-ion-battery-cell-manufacturing"
+              target="_blank"
+              data-reveal
+              data-delay="2"
+            >
+              <div class="pub-tag tag-paper">White Paper</div>
+              <div class="pub-title">
+                Pathways to Reduce Energy Consumption in Lithium-ion Battery
+                Cell Manufacturing
+              </div>
+              <div class="pub-meta">UKBIC Technology Team · Nov 2022</div>
+              <p class="pub-excerpt">
+                Identifies the most energy-intensive process steps in cell
+                manufacturing and maps viable pathways to reduce consumption at
+                scale.
+              </p>
+              <div class="pub-arrow">Read on ukbic.co.uk →</div>
+            </a>
+            <a
+              class="pub-card"
+              href="https://www.ukbic.co.uk/ukbic-brochure"
+              target="_blank"
+              data-reveal
+              data-delay="3"
+            >
+              <div class="pub-tag tag-brochure">Brochure</div>
+              <div class="pub-title">
+                UKBIC Brochure — Capabilities &amp; Facilities Overview
+              </div>
+              <div class="pub-meta">UKBIC Communications · Feb 2026</div>
+              <p class="pub-excerpt">
+                Full overview of UKBIC's 18,500m² facility, process capabilities
+                from mixing to formation, and how to engage with the centre.
+              </p>
+              <div class="pub-arrow">Read on ukbic.co.uk →</div>
+            </a>
+          </div>
+        </section>
+
+        <footer>
+          <div class="footer-inner">
+            <div>
+              <a class="footer-brand">
+                <div class="footer-brand-mark">UK</div>
+                <span class="footer-brand-name"><span>UK</span>BIC</span>
+              </a>
+              <p class="footer-desc">
+                UK Battery Industrialisation Centre — the UK's national battery
+                manufacturing development facility, based in Coventry.
+              </p>
+            </div>
+            <div>
+              <div class="footer-links">
+                <h5>Links</h5>
+                <a href="https://www.ukbic.co.uk" target="_blank"
+                  >ukbic.co.uk</a
+                >
+                <a href="https://www.ukbic.co.uk/ukbic-brochure" target="_blank"
+                  >Brochure</a
+                >
+                <a href="https://www.ukbic.co.uk/courses" target="_blank"
+                  >Training Courses</a
+                >
+              </div>
+            </div>
+            <div>
+              <div class="footer-links">
+                <h5>Research</h5>
+                <a
+                  href="https://www.ukbic.co.uk/white-paper-optimising-electrode-quality-controllng-air-in-battery-slurries-for-superior-coating-performance"
+                  target="_blank"
+                  >De-Gas White Paper</a
+                >
+                <a
+                  href="https://www.ukbic.co.uk/prediction-of-electrode-calendering-defects-through-finite-element-modelling"
+                  target="_blank"
+                  >Calendering FEA</a
+                >
+                <a
+                  href="https://www.ukbic.co.uk/use-of-multiphysics-models-for-process-improvement-of-slot-die-coating"
+                  target="_blank"
+                  >Slot Die CFD</a
+                >
+              </div>
+            </div>
+          </div>
+          <div class="footer-bottom">
+            <span
+              >© 2026 UK Battery Industrialisation Centre · Rowley Rd, Baginton,
+              Coventry CV8 3AL</span
+            >
+            <span>De-Gas Simulation Platform · Authorised Access Only</span>
+          </div>
+        </footer>
+      </div>
+
+      <!-- ══ SIMULATION ══ -->
+      <div id="view-sim" class="view active">
+        <!-- Hero -->
+        <div class="sim-hero-band">
+          <div class="sim-hero-text">
+            <div class="eyebrow" style="animation: none; margin-bottom: 20px">
+              <div class="eyebrow-dot"></div>
+              Rayleigh-Plesset Bubble Dynamics
+            </div>
+            <h1 data-reveal>De-Gas <em>Simulation</em></h1>
+            <p data-reveal data-delay="1">
+              During electrode slurry mixing, high-shear forces fold air into
+              the viscous mixture as microscopic bubbles. If not removed before
+              coating, these bubbles create
+              <strong>voids in the electrode film</strong> — causing uneven
+              current distribution, localised lithium plating, and reduced cell
+              capacity and safety.
+            </p>
+            <p data-reveal data-delay="1">
+              De-gassing applies a controlled
+              <strong>vacuum pressure</strong> above the slurry vessel. As
+              ambient pressure drops, trapped bubbles expand, rise through the
+              slurry column under buoyancy, and escape the surface. This
+              simulation models that process to give engineers a quantified
+              hold-time target without costly physical trials.
+            </p>
+            <p data-reveal data-delay="2">
+              Based on the
+              <a
+                class="sim-ref"
+                href="https://www.ukbic.co.uk/white-paper-optimising-electrode-quality-controllng-air-in-battery-slurries-for-superior-coating-performance"
+                target="_blank"
+                >2026 white paper by Dr Helen Walker &amp; Andrew Robinson ↗</a
+              >
+            </p>
+          </div>
+          <div class="sim-why" data-reveal data-delay="2">
+            <h4>Why de-gassing matters</h4>
+            <div class="why-item">
+              <div class="why-num">1</div>
+              <div class="why-text">
+                <strong>Yield</strong> — voids cause pin-hole defects that scrap
+                entire rolls of coated current collector
+              </div>
+            </div>
+            <div class="why-item">
+              <div class="why-num">2</div>
+              <div class="why-text">
+                <strong>Safety</strong> — voids concentrate current,
+                accelerating lithium dendrite growth and short-circuit risk
+              </div>
+            </div>
+            <div class="why-item">
+              <div class="why-num">3</div>
+              <div class="why-text">
+                <strong>Process design</strong> — predicts hold-time for vacuum
+                system specification and scheduling
+              </div>
+            </div>
+            <div class="why-item">
+              <div class="why-num">4</div>
+              <div class="why-text">
+                <strong>Formulation</strong> — viscosity and surface tension
+                control bubble rise; explore trade-offs without physical trials
+              </div>
+            </div>
+            <div class="why-item">
+              <div class="why-num">5</div>
+              <div class="why-text">
+                <strong>Scale-up risk</strong> — taller vessels mean longer
+                bubble rise; critical for gigafactory sizing
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- How it works band -->
+        <div class="how-band">
+          <div class="how-inner">
+            <div class="how-step" data-reveal>
+              <div class="how-step-num">01</div>
+              <h5>Set parameters</h5>
+              <p>
+                Choose vessel size, slurry density, viscosity, surface tension,
+                degas pressure, and initial bubble radius to match your
+                formulation and equipment.
+              </p>
+            </div>
+            <div class="how-step" data-reveal data-delay="1">
+              <div class="how-step-num">02</div>
+              <h5>Physics engine</h5>
+              <p>
+                A 4th-order Runge-Kutta integrator solves the Rayleigh-Plesset
+                ODE, tracking bubble radius and velocity under vacuum and
+                gravity at each timestep.
+              </p>
+            </div>
+            <div class="how-step" data-reveal data-delay="2">
+              <div class="how-step-num">03</div>
+              <h5>Bubble rises</h5>
+              <p>
+                Stokes drag governs buoyant rise through the slurry column. As
+                the bubble ascends, hydrostatic pressure changes feed back into
+                bubble growth.
+              </p>
+            </div>
+            <div class="how-step" data-reveal data-delay="3">
+              <div class="how-step-num">04</div>
+              <h5>Results</h5>
+              <p>
+                Final bubble radius, total de-gas time, and trajectory plots
+                give engineers a quantified hold-time target for their vacuum
+                step.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sim controls + results -->
+        <div class="sim-body">
+          <div class="sim-controls" data-reveal>
+            <div class="sim-controls-head">Parameters</div>
+
+            <div
+              style="
+                margin: 0 0 18px;
+                padding: 14px 14px;
+                border-radius: 10px;
+                border: 1px solid rgba(0, 201, 167, 0.18);
+                background: rgba(0, 201, 167, 0.04);
+              "
+            >
+              <div
+                style="
+                  font-size: 11px;
+                  color: var(--text3);
+                  font-family: var(--mono);
+                  letter-spacing: 0.8px;
+                  text-transform: uppercase;
+                  margin-bottom: 8px;
+                "
+              >
+                Tester instructions
+              </div>
+              <div
+                style="font-size: 12px; color: var(--text2); line-height: 1.65"
+              >
+                1) Sign in (restricted access).
+                <br />2) Set parameters matching your process. <br />3) Click
+                <strong>Run Simulation</strong> and verify results render (cards
+                + two charts). <br />4) Record <strong>Final radius</strong> and
+                <strong>De-gas time</strong> for your test cases.
+              </div>
+            </div>
+
+            <div
+              style="
+                margin: 0 0 18px;
+                padding: 14px 14px;
+                border-radius: 10px;
+                border: 1px solid rgba(74, 158, 255, 0.18);
+                background: rgba(74, 158, 255, 0.04);
+              "
+            >
+              <div
+                style="
+                  font-size: 11px;
+                  color: var(--text3);
+                  font-family: var(--mono);
+                  letter-spacing: 0.8px;
+                  text-transform: uppercase;
+                  margin-bottom: 8px;
+                "
+              >
+                Subscription / payment access
+              </div>
+              <div
+                style="font-size: 12px; color: var(--text2); line-height: 1.65"
+              >
+                Simulation access is intended to be controlled by subscription
+                tier (see backend concept: <strong>UserProfile.plan</strong>).
+                <br /><strong>Standard</strong> — basic simulation availability
+                <br /><strong>Professional</strong> — expanded/priority usage
+                <br /><strong>Enterprise</strong> — maximum availability &amp;
+                collaboration
+              </div>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Vessel Size</div>
+              <select class="param-select" id="p-vessel">
+                <option value="50">50 L — ∅ 450 mm</option>
+                <option value="100">100 L — ∅ 500 mm</option>
+                <option value="200">200 L — ∅ 648 mm</option>
+              </select>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Mix Volume</div>
+              <div class="param-row">
+                <input
+                  type="number"
+                  class="param-input"
+                  id="p-vol"
+                  value="50"
+                  min="1"
+                  max="200"
+                />
+                <span class="param-unit">L</span>
+              </div>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Slurry Density ρ</div>
+              <div class="param-row">
+                <input
+                  type="number"
+                  class="param-input"
+                  id="p-rho"
+                  value="2200"
+                  min="1000"
+                  max="3500"
+                />
+                <span class="param-unit">kg/m³</span>
+              </div>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Dynamic Viscosity μ</div>
+              <div class="param-row">
+                <input
+                  type="number"
+                  class="param-input"
+                  id="p-mu"
+                  value="23.42"
+                  step="0.01"
+                  min="0.1"
+                  max="500"
+                />
+                <span class="param-unit">Pa·s</span>
+              </div>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Degas Pressure</div>
+              <div class="param-row">
+                <input
+                  type="number"
+                  class="param-input"
+                  id="p-pdegas"
+                  value="5000"
+                  min="100"
+                  max="50000"
+                />
+                <span class="param-unit">Pa</span>
+              </div>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Initial Bubble Radius</div>
+              <div class="param-row">
+                <input
+                  type="number"
+                  class="param-input"
+                  id="p-rinit"
+                  value="350"
+                  min="10"
+                  max="2000"
+                />
+                <span class="param-unit">μm</span>
+              </div>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Surface Tension γ</div>
+              <div class="param-row">
+                <input
+                  type="number"
+                  class="param-input"
+                  id="p-gamma"
+                  value="0.041"
+                  step="0.001"
+                  min="0.001"
+                  max="0.1"
+                />
+                <span class="param-unit">N/m</span>
+              </div>
+            </div>
+            <button class="run-btn" id="run-btn" onclick="runSimulation()">
+              <span class="btn-label">▶ Run Simulation</span>
+              <span class="spinner"></span>
+            </button>
+          </div>
+
+          <div class="sim-results">
+            <div id="sim-output">
+              <div class="sim-empty">
+                <div class="sim-empty-icon">⚗</div>
+                <p>
+                  Set parameters and click Run to start the Rayleigh-Plesset
+                  simulation.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer>
+          <div class="footer-inner">
+            <div>
+              <a class="footer-brand">
+                <div class="footer-brand-mark">UK</div>
+                <span class="footer-brand-name"><span>UK</span>BIC</span>
+              </a>
+              <p class="footer-desc">
+                De-Gas Simulation Platform — physics-based bubble dynamics tool
+                developed at UKBIC, Coventry.
+              </p>
+            </div>
+            <div>
+              <div class="footer-links">
+                <h5>Source</h5>
+                <a
+                  href="https://www.ukbic.co.uk/white-paper-optimising-electrode-quality-controllng-air-in-battery-slurries-for-superior-coating-performance"
+                  target="_blank"
+                  >2026 White Paper</a
+                >
+                <a href="https://www.ukbic.co.uk" target="_blank"
+                  >ukbic.co.uk</a
+                >
+              </div>
+            </div>
+          </div>
+          <div class="footer-bottom">
+            <span>© 2026 UK Battery Industrialisation Centre</span>
+            <span>Authorised Access Only</span>
+          </div>
+        </footer>
+      </div>
+    </div>
+    <!-- end #app-page -->
+
+    <!-- ══════════ PAYMENT MODAL ══════════ -->
+    <div
+      id="payment-modal-overlay"
+      class="payment-modal-overlay"
+      style="display: none"
+    >
+      <div class="payment-modal">
+        <div class="payment-modal-header">
+          <h2 class="payment-modal-title">Secure Payment</h2>
+          <button class="payment-modal-close" onclick="closePaymentModal()">
+            ×
+          </button>
+        </div>
+
+        <div class="payment-plan-info">
+          <div class="payment-plan-name" id="payment-plan-name">
+            Standard Plan
+          </div>
+          <div class="payment-plan-price" id="payment-plan-price">£29.99</div>
+          <div class="payment-plan-desc" id="payment-plan-desc">
+            Basic simulation access
+          </div>
+        </div>
+
+        <div class="payment-error" id="payment-error"></div>
+
+        <form id="payment-form">
+          <div class="payment-form-group">
+            <label class="payment-form-label">Cardholder Name</label>
+            <input
+              type="text"
+              class="payment-form-input"
+              id="card-name"
+              placeholder="Name on card"
+              required
+            />
+          </div>
+
+          <div class="payment-form-group">
+            <label class="payment-form-label">Card Details</label>
+            <div id="card-element" class="stripe-element">
+              <!-- Stripe Card Element will be mounted here -->
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="payment-submit-btn"
+            id="payment-submit-btn"
+          >
+            <span class="btn-text">Pay Now</span>
+            <div class="payment-spinner"></div>
+          </button>
+        </form>
+
+        <div class="payment-secure-note">
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          Secured by Stripe · 256-bit SSL encryption
+        </div>
+      </div>
+    </div>
+
+    <script src="/chart.min.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+      /* ─────────────────── CREDENTIALS ─────────────────── */
+      const CREDS = { admin: 'admin', helen: 'walker', andrew: 'robinson' };
+      let loggedInUser = '';
+      let simChart1 = null,
+        simChart2 = null;
+
+      /* ─────────────────── SESSION ─────────────────── */
+      (function () {
+        const p = new URLSearchParams(window.location.search);
+        const u = p.get('user');
+        if (u) {
+          sessionStorage.setItem('ukbic_user', u);
+          window._embeddedMode = true;
+          /* inject embedded styles: hide navbar, remove top padding */
+          const s = document.createElement('style');
+          s.textContent = '#navbar{display:none!important}.view{padding-top:0!important}footer{display:none!important}.login-left-footer{display:none!important}';
+          document.head.appendChild(s);
+        }
+      })();
+
+      (function () {
+        const saved = sessionStorage.getItem('ukbic_user');
+        if (saved) {
+          loggedInUser = saved;
+          document.getElementById('nav-user-label').textContent =
+            saved + '@ukbic.co.uk';
+          const lp = document.getElementById('login-page');
+          if (lp) lp.remove();
+          document.getElementById('app-page').classList.add('active');
+          showView('sim', false);
+        }
+      })();
+
+      /* ─────────────────── NAVBAR SCROLL ─────────────────── */
+      window.addEventListener(
+        'scroll',
+        () => {
+          document
+            .getElementById('navbar')
+            .classList.toggle('scrolled', window.scrollY > 20);
+        },
+        { passive: true }
+      );
+
+      /* ─────────────────── NAV INDICATOR ─────────────────── */
+      function updateIndicator() {
+        const active = document.querySelector('.nav-tab.active');
+        const indicator = document.getElementById('nav-indicator');
+        if (!active || !indicator) return;
+        const tabs = document.getElementById('nav-tabs');
+        const tr = tabs.getBoundingClientRect();
+        const ar = active.getBoundingClientRect();
+        indicator.style.left = ar.left - tr.left + 'px';
+        indicator.style.width = ar.width + 'px';
+      }
+      window.addEventListener('resize', updateIndicator);
+
+      /* ─────────────────── VIEW SWITCHING ─────────────────── */
+      function showView(id, animate = true) {
+        const all = document.querySelectorAll('.view');
+        all.forEach((v) => {
+          if (v.classList.contains('active')) {
+            if (animate) {
+              v.classList.add('exit');
+              setTimeout(() => {
+                v.classList.remove('active', 'exit');
+              }, 220);
+            } else {
+              v.classList.remove('active');
+            }
+          }
+        });
+        setTimeout(
+          () => {
+            const next = document.getElementById('view-' + id);
+            if (next) {
+              next.classList.add('active');
+              window.scrollTo(0, 0);
+              initScrollReveal();
+              if (id === 'home') initHeroCanvas();
+            }
+          },
+          animate ? 120 : 0
+        );
+        document
+          .querySelectorAll('.nav-tab')
+          .forEach((t) => t.classList.toggle('active', t.dataset.view === id));
+        setTimeout(updateIndicator, 50);
+      }
+
+      /* ─────────────────── SCROLL REVEAL (IntersectionObserver) ─────────────────── */
+      let revealObserver;
+      function initScrollReveal() {
+        if (revealObserver) revealObserver.disconnect();
+        revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add('visible');
+                revealObserver.unobserve(e.target);
+              }
+            });
+          },
+          { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+        );
+        document.querySelectorAll('[data-reveal]').forEach((el) => {
+          el.classList.remove('visible');
+          revealObserver.observe(el);
+        });
+      }
+
+      /* ─────────────────── COUNTER ANIMATION ─────────────────── */
+      function animateCounters() {
+        document.querySelectorAll('.counter').forEach((el) => {
+          const target = parseInt(el.dataset.target);
+          const prefix = el.dataset.prefix || '';
+          const suffix = el.dataset.suffix || '';
+          const duration = 1600;
+          const start = performance.now();
+          function update(now) {
+            const p = Math.min((now - start) / duration, 1);
+            const ease = 1 - Math.pow(1 - p, 3);
+            const val = Math.round(ease * target);
+            el.textContent = prefix + val.toLocaleString() + suffix;
+            if (p < 1) requestAnimationFrame(update);
+          }
+          requestAnimationFrame(update);
+        });
+      }
+      // Trigger counters when stats band visible
+      const statsObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              animateCounters();
+              statsObs.disconnect();
+            }
+          });
+        },
+        { threshold: 0.3 }
+      );
+      // Will connect after app shown
+
+      /* ─────────────────── HERO CANVAS (animated grid + bubbles) ─────────────────── */
+      function initHeroCanvas() {
+        const canvas = document.getElementById('hero-canvas');
+        if (!canvas) return;
+        if (canvas._heroInit) return;
+        canvas._heroInit = true;
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+          canvas.width = canvas.offsetWidth;
+          canvas.height = canvas.offsetHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize, { passive: true });
+
+        // Bubbles rising
+        const bubbles = Array.from({ length: 22 }, () => ({
+          x: Math.random(),
+          y: 1 + Math.random() * 0.3,
+          r: 2 + Math.random() * 6,
+          vy: -(0.00008 + Math.random() * 0.00015),
+          vx: (Math.random() - 0.5) * 0.00004,
+          alpha: 0.1 + Math.random() * 0.25,
+          phase: Math.random() * Math.PI * 2,
+        }));
+
+        function draw(ts) {
+          if (
+            !document.getElementById('view-home').classList.contains('active')
+          )
+            return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const W = canvas.width,
+            H = canvas.height;
+
+          // Subtle grid
+          ctx.strokeStyle = 'rgba(0,201,167,0.04)';
+          ctx.lineWidth = 0.5;
+          const gs = 80;
+          for (let x = 0; x < W; x += gs) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, H);
+            ctx.stroke();
+          }
+          for (let y = 0; y < H; y += gs) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(W, y);
+            ctx.stroke();
+          }
+
+          // Radial glow
+          const grad = ctx.createRadialGradient(
+            W * 0.7,
+            -100,
+            0,
+            W * 0.7,
+            -100,
+            700
+          );
+          grad.addColorStop(0, 'rgba(0,201,167,0.06)');
+          grad.addColorStop(1, 'transparent');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          // Bubbles
+          bubbles.forEach((b) => {
+            b.y += b.vy;
+            b.x += b.vx + Math.sin(ts * 0.0003 + b.phase) * 0.00006;
+            b.phase += 0.005;
+            if (b.y < -0.05) {
+              b.y = 1.1;
+              b.x = Math.random();
+            }
+            const cx = b.x * W,
+              cy = b.y * H;
+            const pulse = 0.7 + 0.3 * Math.sin(ts * 0.001 + b.phase);
+            ctx.beginPath();
+            ctx.arc(cx, cy, b.r * pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(0,201,167,${b.alpha})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            // inner highlight
+            ctx.beginPath();
+            ctx.arc(cx - b.r * 0.2, cy - b.r * 0.2, b.r * 0.2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(0,201,167,${b.alpha * 0.5})`;
+            ctx.fill();
+          });
+
+          requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+      }
+
+      /* ─────────────────── LOGIN CANVAS (cylindrical cells) ─────────────────── */
+      (function () {
+        const canvas = document.getElementById('cell-canvas');
+        const ctx = canvas.getContext('2d');
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize, { passive: true });
+
+        const LAYERS = [
+          { stroke: 'rgba(100,120,140,0.5)', fill: 'rgba(40,55,70,0.16)' },
+          { stroke: 'rgba(0,201,167,0.45)', fill: 'rgba(0,201,167,0.06)' },
+          { stroke: 'rgba(74,158,255,0.32)', fill: 'rgba(74,158,255,0.04)' },
+          { stroke: 'rgba(80,100,130,0.38)', fill: 'rgba(30,50,70,0.10)' },
+          { stroke: 'rgba(205,127,50,0.45)', fill: 'rgba(120,70,20,0.12)' },
+        ];
+        const cells = Array.from({ length: 14 }, () => {
+          const w = 28 + Math.random() * 52,
+            h = w * (2.8 + Math.random() * 1.2);
+          return {
+            x: Math.random() * 1.15 - 0.07,
+            y: Math.random() * 1.2 - 0.1,
+            w,
+            h,
+            vx: (Math.random() - 0.5) * 0.00012,
+            vy: (Math.random() - 0.5) * 0.00008,
+            rot: Math.random() * 0.35 - 0.175,
+            rotV: (Math.random() - 0.5) * 0.00006,
+            alpha: 0.25 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2,
+            phaseV: 0.003 + Math.random() * 0.004,
+          };
+        });
+
+        function drawCell(cx, cy, w, h, tilt, alpha) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tilt);
+          ctx.globalAlpha = alpha;
+          for (let l = 0; l < LAYERS.length; l++) {
+            const f = 1 - l * 0.18,
+              lw = w * f,
+              lh = h * f,
+              rx = lw * 0.9,
+              lc = LAYERS[l];
+            ctx.beginPath();
+            ctx.moveTo(-rx, -lh / 2 + lw * 0.5);
+            ctx.lineTo(-rx, lh / 2 - lw * 0.5);
+            ctx.ellipse(0, lh / 2 - lw * 0.5, rx, lw * 0.55, 0, Math.PI, 0);
+            ctx.lineTo(rx, -lh / 2 + lw * 0.5);
+            ctx.ellipse(0, -lh / 2 + lw * 0.5, rx, lw * 0.55, 0, 0, Math.PI);
+            ctx.closePath();
+            ctx.fillStyle = lc.fill;
+            ctx.fill();
+            ctx.strokeStyle = lc.stroke;
+            ctx.lineWidth = l === 0 ? 1.2 : 0.7;
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.ellipse(
+            0,
+            -h / 2 + w * 0.5,
+            w * 0.88,
+            w * 0.52,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.fillStyle = 'rgba(120,150,170,0.10)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(160,190,210,0.3)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        let raf;
+        function draw(ts) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const W = canvas.width,
+            H = canvas.height;
+          cells.forEach((c) => {
+            c.x += c.vx;
+            c.y += c.vy;
+            c.rot += c.rotV;
+            c.phase += c.phaseV;
+            if (c.x < -0.2) c.x = 1.15;
+            if (c.x > 1.2) c.x = -0.15;
+            if (c.y < -0.25) c.y = 1.2;
+            if (c.y > 1.2) c.y = -0.2;
+            drawCell(
+              c.x * W,
+              c.y * H,
+              c.w,
+              c.h,
+              c.rot,
+              c.alpha * (0.7 + 0.3 * Math.sin(c.phase))
+            );
+          });
+          raf = requestAnimationFrame(draw);
+        }
+        draw(0);
+      })();
+
+      /* ─────────────────── PHYSICS CONSTANT (declared early so TDZ never fires) ─────────────────── */
+      const G = 9.81;
+
+      /* ─────────────────── LOGIN SUBMIT ─────────────────── */
+      document.getElementById('login-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('login-submit');
+        btn.disabled = true;
+        btn.textContent = 'Signing in…';
+        setTimeout(() => {
+          const u = document
+            .getElementById('login-user')
+            .value.trim()
+            .toLowerCase();
+          const p = document.getElementById('login-pass').value;
+          const key = u.includes('@') ? u.split('@')[0] : u;
+          if (CREDS[key] && CREDS[key] === p) {
+            loggedInUser = key;
+            sessionStorage.setItem('ukbic_user', key);
+            document.getElementById('nav-user-label').textContent = u.includes(
+              '@'
+            )
+              ? u
+              : u + '@ukbic.co.uk';
+            const lp = document.getElementById('login-page');
+            lp.style.transition = 'opacity 0.35s ease';
+            lp.style.opacity = '0';
+            setTimeout(() => {
+              lp.remove();
+            }, 360);
+            document.getElementById('app-page').classList.add('active');
+            showView('sim', false);
+            const sb = document.getElementById('stats-section');
+            if (sb) statsObs.observe(sb);
+            toast('Welcome back · ' + key, '✓');
+          } else {
+            document.getElementById('login-error').classList.add('show');
+            setTimeout(
+              () =>
+                document.getElementById('login-error').classList.remove('show'),
+              3500
+            );
+          }
+          btn.disabled = false;
+          btn.textContent = 'Sign in';
+        }, 600);
+      });
+
+      /* ─────────────────── LOGOUT ─────────────────── */
+      document.getElementById('nav-logout').addEventListener('click', () => {
+        sessionStorage.removeItem('ukbic_user');
+        loggedInUser = '';
+        window.location.reload();
+      });
+
+      /* ─────────────────── NAV EVENTS ─────────────────── */
+      document
+        .getElementById('nav-logo')
+        .addEventListener('click', () => showView('home'));
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          showView(btn.dataset.view);
+          if (btn.dataset.view === 'home') {
+            const sb = document.getElementById('stats-section');
+            if (sb) statsObs.observe(sb);
+          }
+        });
+      });
+
+      /* ─────────────────── TOAST ─────────────────── */
+      function toast(msg, icon = '✓') {
+        const old = document.querySelector('.toast');
+        if (old) old.remove();
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+        document.body.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('toast-out');
+          setTimeout(() => el.remove(), 200);
+        }, 2600);
+      }
+
+      /* ─────────────────── INIT ─────────────────── */
+      setTimeout(() => {
+        initScrollReveal();
+        updateIndicator();
+      }, 150);
+
+      /* ─────────────────── PHYSICS ─────────────────── */
+      function runPhysicsSimulation(inputs) {
+        const { rho_slurry, Rinit, Pdegas, gamma, mu, VesselUsed, MixLiters } =
+          inputs;
+        let VD = VesselUsed === 50 ? 0.45 : VesselUsed === 100 ? 0.5 : 0.648;
+        const t0 = performance.now();
+        const vol_m3 = MixLiters * 0.001,
+          area = Math.PI * Math.pow(VD / 2, 2);
+        let h = vol_m3 / area;
+        const Vinit = (4 / 3) * Math.PI * Math.pow(Rinit, 3);
+        let Pgravity = rho_slurry * G * h,
+          Pinit = 101325 + Pgravity,
+          Pfar = Pdegas + Pgravity;
+        const nu = mu / rho_slurry;
+        let R = Rinit,
+          R_dot = 0,
+          V = Vinit,
+          P = Pinit,
+          t = 0,
+          time_step = 0.0001;
+        const N = 50000;
+        let final_radius = R,
+          total_time = 0;
+        const trajectory = [];
+
+        function deriv(R_c, R_dot_c, Pfar_c) {
+          if (R_c <= 1e-9) return [0, 0];
+          const dRdt = R_dot_c;
+          const num =
+            Pfar_c * R_c -
+            (Pinit * Vinit) / ((4 / 3) * Math.PI * Math.pow(R_c, 2));
+          const dd =
+            -(1 / Math.pow(R_c, 2)) *
+            (1.5 * R_c * Math.pow(R_dot_c, 2) +
+              4 * nu * R_dot_c +
+              (2 * gamma) / rho_slurry +
+              num / rho_slurry);
+          return [dRdt, dd];
+        }
+        function step(R_c, R_dot_c, dt, Pfar_c) {
+          const k1 = deriv(R_c, R_dot_c, Pfar_c);
+          const k2 = deriv(
+            R_c + 0.5 * dt * k1[0],
+            R_dot_c + 0.5 * dt * k1[1],
+            Pfar_c
+          );
+          const k3 = deriv(
+            R_c + 0.5 * dt * k2[0],
+            R_dot_c + 0.5 * dt * k2[1],
+            Pfar_c
+          );
+          const k4 = deriv(R_c + dt * k3[0], R_dot_c + dt * k3[1], Pfar_c);
+          const nR = R_c + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+          const nRd =
+            R_dot_c + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+          return nR < 1e-9 ? [1e-9, 0] : [nR, nRd];
+        }
+        for (let i = 0; i < N; i++) {
+          t += time_step;
+          if (i < 100) {
+            time_step = 0.0001;
+            const r = step(R, R_dot, time_step, Pfar);
+            R = r[0];
+            R_dot = r[1];
+          } else {
+            time_step = 0.5;
+            const C = Pinit * Vinit;
+            let Re = R;
+            for (let k = 0; k < 20; k++) {
+              const Pg = Pfar + (2 * gamma) / Re;
+              const Ve = C / Pg;
+              Re = Math.pow(Ve / ((4 / 3) * Math.PI), 1 / 3);
+            }
+            R = Re;
+            R_dot = 0;
+          }
+          const Vn = (4 / 3) * Math.PI * Math.pow(R, 3);
+          const Pn = (P * V) / Vn;
+          const rho_air = Pn / (287 * 293.15);
+          const v =
+            ((2 / 9) * G * Math.pow(R, 2) * (rho_air - rho_slurry)) / mu;
+          h += v * time_step;
+          Pgravity = rho_slurry * G * h;
+          Pfar = Pdegas + Pgravity;
+          total_time = t;
+          final_radius = R;
+          if (h <= 0) break;
+          V = Vn;
+          P = Pn;
+          if (i % 20 === 0)
+            trajectory.push({ t: total_time, R: R * 1e6, h: h * 100, P: Pn });
+        }
+        return {
+          final_radius,
+          total_time_sec: total_time,
+          total_time_min: total_time / 60,
+          calc_time: (performance.now() - t0) / 1000,
+          trajectory,
+        };
+      }
+
+      /* ─────────────────── STRIPE PAYMENT ─────────────────── */
+      let stripe = null;
+      let cardElement = null;
+      let currentPaymentPlan = 'standard';
+      let paymentIntentClientSecret = null;
+
+      // Plan pricing info
+      const PLAN_PRICING = {
+        standard: {
+          name: 'Standard Plan',
+          price: '£29.99',
+          desc: 'Basic simulation access',
+        },
+        professional: {
+          name: 'Professional Plan',
+          price: '£79.99',
+          desc: 'Expanded/priority usage',
+        },
+        enterprise: {
+          name: 'Enterprise Plan',
+          price: '£199.99',
+          desc: 'Maximum availability & collaboration',
+        },
+      };
+
+      function initStripe(publicKey) {
+        if (stripe) return;
+        stripe = Stripe(publicKey);
+        const elements = stripe.elements();
+        cardElement = elements.create('card', {
+          style: {
+            base: {
+              color: '#e4e8f0',
+              fontFamily: '"DM Sans", sans-serif',
+              fontSmoothing: 'antialiased',
+              fontSize: '14px',
+              '::placeholder': {
+                color: '#3f4f60',
+              },
+            },
+            invalid: {
+              color: '#ff5c5c',
+              iconColor: '#ff5c5c',
+            },
+          },
+        });
+        cardElement.mount('#card-element');
+
+        cardElement.on('change', function (event) {
+          const errorDisplay = document.getElementById('payment-error');
+          if (event.error) {
+            errorDisplay.textContent = event.error.message;
+            errorDisplay.classList.add('show');
+          } else {
+            errorDisplay.classList.remove('show');
+          }
+        });
+      }
+
+      function openPaymentModal(plan) {
+        currentPaymentPlan = plan || 'standard';
+        const pricing = PLAN_PRICING[currentPaymentPlan];
+
+        document.getElementById('payment-plan-name').textContent = pricing.name;
+        document.getElementById('payment-plan-price').textContent =
+          pricing.price;
+        document.getElementById('payment-plan-desc').textContent = pricing.desc;
+        document.getElementById('payment-error').classList.remove('show');
+
+        document.getElementById('payment-modal-overlay').style.display = 'flex';
+      }
+
+      function closePaymentModal() {
+        document.getElementById('payment-modal-overlay').style.display = 'none';
+      }
+
+      async function ensureSimUnlocked() {
+        // When embedded in the Next.js app the user is already authenticated + subscribed.
+        if (window._embeddedMode) return true;
+
+        // 1) Ask backend if this user is allowed.
+        const access = await fetch('/api/sim/access/', {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+        });
+
+        if (!access.ok) throw new Error('Access check failed');
+        const data = await access.json();
+        const { allowed, plan, stripe_public_key } = data;
+
+        if (allowed) return true;
+
+        // 2) Initialize Stripe if we have a public key
+        if (
+          stripe_public_key &&
+          stripe_public_key !== 'pk_test_YOUR_PUBLISHABLE_KEY_HERE'
+        ) {
+          initStripe(stripe_public_key);
+          return await showStripePayment(plan);
+        }
+
+        // 3) Fallback to dummy payment if Stripe not configured
+        return await showDummyPayment(plan);
+      }
+
+      async function showStripePayment(plan) {
+        return new Promise((resolve, reject) => {
+          openPaymentModal(plan);
+
+          // Store resolve/reject for when payment completes
+          window._paymentResolve = resolve;
+          window._paymentReject = reject;
+        });
+      }
+
+      async function showDummyPayment(plan) {
+        const chosenPlan = plan || 'standard';
+        const confirmText =
+          'Payment required to run simulation.\n\nSelect plan: ' + chosenPlan;
+        if (!window.confirm(confirmText)) {
+          toast('Payment cancelled', '⚠');
+          return false;
+        }
+
+        const dummyPayload = {
+          plan: chosenPlan,
+          username: loggedInUser,
+        };
+
+        const submit = await fetch('/payment/submit-dummy/', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(dummyPayload),
+        });
+        if (!submit.ok) throw new Error('Payment failed');
+        const submitJson = await submit.json();
+        if (!submitJson.ok) throw new Error('Payment rejected');
+
+        toast('Unlocked successfully', '✓');
+        return true;
+      }
+
+      // Handle payment form submission
+      document
+        .getElementById('payment-form')
+        .addEventListener('submit', async function (e) {
+          e.preventDefault();
+
+          if (!stripe || !cardElement) {
+            toast('Stripe not initialized', '⚠');
+            return;
+          }
+
+          const submitBtn = document.getElementById('payment-submit-btn');
+          const cardName = document.getElementById('card-name').value.trim();
+          const errorDisplay = document.getElementById('payment-error');
+
+          if (!cardName) {
+            errorDisplay.textContent = 'Please enter cardholder name';
+            errorDisplay.classList.add('show');
+            return;
+          }
+
+          submitBtn.classList.add('processing');
+          submitBtn.disabled = true;
+
+          try {
+            // Step 1: Create PaymentIntent
+            const intentResponse = await fetch('/payment/create-intent/', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ plan: currentPaymentPlan }),
+            });
+
+            if (!intentResponse.ok) {
+              const err = await intentResponse.json();
+              throw new Error(err.error || 'Failed to create payment');
+            }
+
+            const intentData = await intentResponse.json();
+            paymentIntentClientSecret = intentData.client_secret;
+
+            // Step 2: Confirm card payment
+            const { error, paymentIntent } = await stripe.confirmCardPayment(
+              paymentIntentClientSecret,
+              {
+                payment_method: {
+                  card: cardElement,
+                  billing_details: {
+                    name: cardName,
+                  },
+                },
+              }
+            );
+
+            if (error) {
+              errorDisplay.textContent = error.message;
+              errorDisplay.classList.add('show');
+              submitBtn.classList.remove('processing');
+              submitBtn.disabled = false;
+              return;
+            }
+
+            if (paymentIntent.status === 'succeeded') {
+              // Step 3: Confirm payment with backend
+              const confirmResponse = await fetch('/payment/confirm/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  payment_intent_id: paymentIntent.id,
+                  plan: currentPaymentPlan,
+                  username: loggedInUser,
+                }),
+              });
+
+              const confirmData = await confirmResponse.json();
+
+              if (confirmData.ok) {
+                closePaymentModal();
+                toast('Payment successful! Access unlocked.', '✓');
+                if (window._paymentResolve) window._paymentResolve(true);
+              } else {
+                throw new Error(
+                  confirmData.error || 'Payment confirmation failed'
+                );
+              }
+            }
+          } catch (err) {
+            errorDisplay.textContent = err.message;
+            errorDisplay.classList.add('show');
+            submitBtn.classList.remove('processing');
+            submitBtn.disabled = false;
+            if (window._paymentReject) window._paymentReject(err);
+          }
+        });
+
+      // Close modal when clicking overlay
+      document
+        .getElementById('payment-modal-overlay')
+        .addEventListener('click', function (e) {
+          if (e.target === this) {
+            closePaymentModal();
+          }
+        });
+
+      async function runSimulation() {
+        const btn = document.getElementById('run-btn');
+        btn.classList.add('running');
+        btn.disabled = true;
+
+        try {
+          const ok = await ensureSimUnlocked();
+          if (!ok) return;
+
+          const inputs = {
+            rho_slurry: parseFloat(document.getElementById('p-rho').value),
+            Rinit: parseFloat(document.getElementById('p-rinit').value) * 1e-6,
+            Pdegas: parseFloat(document.getElementById('p-pdegas').value),
+            gamma: parseFloat(document.getElementById('p-gamma').value),
+            mu: parseFloat(document.getElementById('p-mu').value),
+            VesselUsed: parseInt(document.getElementById('p-vessel').value),
+            MixLiters: parseFloat(document.getElementById('p-vol').value),
+          };
+          const res = runPhysicsSimulation(inputs);
+          renderResults(res, inputs);
+          toast('Simulation complete', '✓');
+        } catch (e) {
+          console.error('Simulation error:', e);
+          toast('Error: ' + (e.message || String(e)), '⚠');
+        } finally {
+          btn.classList.remove('running');
+          btn.disabled = false;
+        }
+      }
+
+      function renderResults(r, inputs) {
+        const out = document.getElementById('sim-output');
+        if (simChart1) {
+          simChart1.destroy();
+          simChart1 = null;
+        }
+        if (simChart2) {
+          simChart2.destroy();
+          simChart2 = null;
+        }
+        const R_um = (r.final_radius * 1e6).toFixed(2);
+        const t_min = r.total_time_min.toFixed(2);
+        const t_sec = r.total_time_sec.toFixed(1);
+        const traj = r.trajectory;
+        const step = Math.max(1, Math.floor(traj.length / 120));
+        const tS = [],
+          rS = [],
+          hS = [];
+        for (let i = 0; i < traj.length; i += step) {
+          tS.push((traj[i].t / 60).toFixed(2));
+          rS.push(parseFloat(traj[i].R.toFixed(3)));
+          hS.push(parseFloat(traj[i].h.toFixed(2)));
+        }
+        out.innerHTML = `
+    <div class="results-grid">
+      <div class="result-card hi">
+        <div class="result-label">Final radius</div>
+        <div class="result-val" style="color:var(--teal)">${R_um}</div>
+        <div class="result-unit">μm</div>
+      </div>
+      <div class="result-card hi">
+        <div class="result-label">De-gas time</div>
+        <div class="result-val" style="color:var(--blue)">${t_min}</div>
+        <div class="result-unit">minutes (${t_sec} s)</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Calc time</div>
+        <div class="result-val" style="color:var(--amber)">${r.calc_time.toFixed(
+          3
+        )}</div>
+        <div class="result-unit">seconds</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Initial radius</div>
+        <div class="result-val">${(inputs.Rinit * 1e6).toFixed(0)}</div>
+        <div class="result-unit">μm</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Slurry density</div>
+        <div class="result-val">${inputs.rho_slurry}</div>
+        <div class="result-unit">kg/m³</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Degas pressure</div>
+        <div class="result-val">${inputs.Pdegas}</div>
+        <div class="result-unit">Pa</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">BUBBLE RADIUS vs TIME (μm)</div>
+      <div class="chart-wrap"><canvas id="chart-radius"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">BUBBLE HEIGHT IN SLURRY vs TIME (cm)</div>
+      <div class="chart-wrap"><canvas id="chart-height"></canvas></div>
+    </div>`;
+        const base = {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 700, easing: 'easeInOutQuart' },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(8,12,22,0.96)',
+              titleColor: '#7A8AA0',
+              bodyColor: '#E4E8F0',
+              borderColor: 'rgba(255,255,255,0.09)',
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 8,
+            },
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: {
+                color: '#3F4F60',
+                font: { size: 10, family: 'DM Mono' },
+              },
+              title: {
+                display: true,
+                text: 'Time (min)',
+                color: '#3F4F60',
+                font: { size: 10 },
+              },
+            },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: {
+                color: '#3F4F60',
+                font: { size: 10, family: 'DM Mono' },
+              },
+            },
+          },
+        };
+        const cvs1 = document.getElementById('chart-radius');
+        const cvs2 = document.getElementById('chart-height');
+        if (!cvs1 || !cvs2) throw new Error('Chart canvas elements not found');
+        simChart1 = new Chart(
+          cvs1.getContext('2d'),
+          {
+            type: 'line',
+            data: {
+              labels: tS,
+              datasets: [
+                {
+                  data: rS,
+                  borderColor: '#00C9A7',
+                  backgroundColor: 'rgba(0,201,167,0.08)',
+                  borderWidth: 1.5,
+                  pointRadius: 0,
+                  fill: true,
+                  tension: 0.4,
+                },
+              ],
+            },
+            options: { ...base },
+          }
+        );
+        simChart2 = new Chart(
+          cvs2.getContext('2d'),
+          {
+            type: 'line',
+            data: {
+              labels: tS,
+              datasets: [
+                {
+                  data: hS,
+                  borderColor: '#4A9EFF',
+                  backgroundColor: 'rgba(74,158,255,0.08)',
+                  borderWidth: 1.5,
+                  pointRadius: 0,
+                  fill: true,
+                  tension: 0.4,
+                },
+              ],
+            },
+            options: { ...base },
+          }
+        );
+      }
+    </script>
+  </body>
+</html>
